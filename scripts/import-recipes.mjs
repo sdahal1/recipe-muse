@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Imports a Muse recipe export (data/recipes.json) through the app's own API, POST /api/recipes.
+// The app also loads data/recipes.json by itself on every deploy (see lib/server/recipe-sync.ts);
+// this script is for sending a file to a deployment without committing it.
 // The API validates each recipe, copies images, files it under the owner account (OWNER_EMAIL),
 // and skips any post already saved, so running this again only adds what's new.
 //
@@ -8,6 +10,7 @@
 // The key is read from RECIPE_INGEST_KEY, else .secrets/recipe_ingest_key.
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileEntries, toApiRecipe } from "../lib/server/recipe-file.ts";
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -18,34 +21,8 @@ const dryRun = Boolean(flag("--dry-run"));
 const baseUrl = (flag("--url") ?? "https://preview-mlrg--recipe-box.amplify.app").replace(/\/$/, "");
 const file = args[0] ?? "data/recipes.json";
 
-/** Maps one recipe from Muse's export format to the API's NewRecipe body. */
-export function toApiRecipe(r) {
-  const platform = r.source?.platform;
-  return {
-    name: r.title,
-    description: r.summary || null,
-    source: platform === "instagram" || platform === "facebook" ? platform : "other",
-    source_url: r.source?.url || null,
-    author: r.source?.creator || null,
-    category: r.category || null,
-    // "facebook" duplicates `source`, so it isn't kept as a tag.
-    tags: (r.tags ?? []).filter((t) => t.toLowerCase() !== platform),
-    image_urls: [r.image, ...(r.images ?? [])].filter((u) => typeof u === "string" && u.startsWith("https://")).slice(0, 10),
-    ingredients: r.ingredients ?? [],
-    instructions: r.instructions ?? [],
-    servings: r.servings ?? null,
-    prep_minutes: r.prepMinutes ?? null,
-    // A single total time goes in cook_minutes when prep and cook aren't given separately.
-    cook_minutes: r.cookMinutes ?? (r.prepMinutes == null ? r.timeMinutes ?? null : null),
-    meal_type: r.mealType ?? null,
-    cuisine: r.cuisine ?? null,
-    nutrition: r.nutrition ?? null,
-    caption: r.ingredientText || r.caption || null,
-  };
-}
-
 const exportData = JSON.parse(readFileSync(file, "utf8"));
-const recipes = Array.isArray(exportData) ? exportData : exportData.recipes;
+const recipes = fileEntries(exportData);
 console.log(`${recipes.length} recipes in ${file}${dryRun ? " (dry run: nothing is sent)" : ` -> ${baseUrl}`}`);
 
 if (dryRun) {

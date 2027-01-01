@@ -58,15 +58,39 @@ function RecipeList() {
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [have, setHave] = useState<string[]>([]);
 
+  const [syncNote, setSyncNote] = useState("");
+
   useEffect(() => {
-    backend()
-      .from("recipes")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (error) setError("Couldn't load your recipes. Refresh to try again.");
-        else setRecipes((data ?? []) as Recipe[]);
-      });
+    let cancelled = false;
+    const load = () =>
+      backend()
+        .from("recipes")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .then(({ data, error }) => {
+          if (cancelled) return;
+          if (error) setError("Couldn't load your recipes. Refresh to try again.");
+          else setRecipes((data ?? []) as Recipe[]);
+        });
+    load();
+    // Pick up anything new in this deployment's recipes.json, then reload if it changed.
+    fetch("/api/sync", { method: "POST" })
+      .then((res) => res.json())
+      .then((r) => {
+        if (cancelled || r.status !== "ok") return;
+        const parts = [
+          r.added && `${r.added} new`,
+          r.updated && `${r.updated} updated`,
+        ].filter(Boolean);
+        if (parts.length) {
+          setSyncNote(`Loaded from your saved posts: ${parts.join(", ")}.`);
+          load();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const allTags = useMemo(() => {
@@ -151,6 +175,7 @@ function RecipeList() {
         </div>
       )}
 
+      {syncNote && <p className="mt-4 rounded-lg bg-sage/10 px-3 py-2 text-sm text-sage">{syncNote}</p>}
       {error && <p className="mt-8 text-tomato">{error}</p>}
       {recipes === null && !error && <p className="mt-8 text-muted">Loading recipes…</p>}
       {recipes?.length === 0 && (
