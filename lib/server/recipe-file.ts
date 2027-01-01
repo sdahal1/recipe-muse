@@ -38,6 +38,25 @@ export function entryId(r: FileRecipe): string {
   return String(r.id || r.source?.url || r.slug || r.title).slice(0, 200);
 }
 
+/** The entry's image references: its `image` plus any `images`. */
+function imageRefs(r: FileRecipe): string[] {
+  return [r.image, ...(r.images ?? [])].filter((u): u is string => typeof u === "string" && u.trim() !== "");
+}
+
+/** Images stored next to the file, as paths relative to data/ (e.g. "images/soup.jpg"). */
+export function localImagePaths(r: FileRecipe): string[] {
+  return imageRefs(r)
+    .filter((u) => !/^[a-z]+:/i.test(u))
+    .slice(0, 10);
+}
+
+/** "images/soup.jpg" -> "/recipe-images/soup.jpg", or null for a path outside data/images. */
+export function publicImagePath(relative: string): string | null {
+  const rel = relative.replace(/^\.\//, "");
+  if (!/^images\/[A-Za-z0-9._\/-]+$/.test(rel) || rel.includes("..")) return null;
+  return "/recipe-" + rel;
+}
+
 /** Maps one entry to the API's NewRecipe body (validated afterwards by ingestSchema). */
 export function toApiRecipe(r: FileRecipe) {
   const platform = r.source?.platform;
@@ -50,8 +69,8 @@ export function toApiRecipe(r: FileRecipe) {
     category: r.category || null,
     // "facebook" repeats `source`, so it isn't kept as a tag.
     tags: (r.tags ?? []).filter((t) => t.toLowerCase() !== platform),
-    image_urls: [r.image, ...(r.images ?? [])]
-      .filter((u): u is string => typeof u === "string" && u.startsWith("https://"))
+    image_urls: imageRefs(r)
+      .filter((u) => u.startsWith("https://"))
       .slice(0, 10),
     ingredients: r.ingredients ?? [],
     instructions: r.instructions ?? [],

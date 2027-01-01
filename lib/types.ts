@@ -67,6 +67,7 @@ export const NUTRITION_FIELDS: { key: keyof Nutrition; label: string; unit: stri
   { key: "cholesterol_mg", label: "Cholesterol", unit: "mg" },
 ];
 
+/** A path like "/recipe-images/soup.jpg" is served by the site; anything else is a storage key. */
 export function imageUrl(key: string) {
-  return `/api/images/${encodeURIComponent(key)}`;
+  return key.startsWith("/") ? key : `/api/images/${encodeURIComponent(key)}`;
 }

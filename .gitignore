@@ -44,5 +44,7 @@ next-env.d.ts
 .secrets/
 /amplify.local.json
 
+# Copied from data/images at build time
+/public/recipe-images/
 # Import failure reports
 /data/import-failures.json

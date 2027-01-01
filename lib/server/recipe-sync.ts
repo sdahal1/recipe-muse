@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import recipeFile from "@/data/recipes.json";
 import { ingestSchema, normalizeSourceUrl, type IngestPayload } from "./ingest-schema";
-import { entryId, fileEntries, toApiRecipe } from "./recipe-file";
+import { entryId, fileEntries, localImagePaths, toApiRecipe } from "./recipe-file";
 import { downloadImage, storeImage } from "./images";
+import { publicImagePath } from "./recipe-file";
 import { HttpError, serviceDb } from "./service";
 
 // Loads data/recipes.json (bundled into each deployment) into the owner's recipe box.
@@ -64,7 +65,14 @@ function columns(p: IngestPayload) {
   };
 }
 
-async function copyImages(owner: string, urls: string[]) {
+/**
+ * An entry's images. Files committed in data/images are served by the deployment itself
+ * (scripts/copy-data-images.mjs copies them to public/recipe-images at build), so they're
+ * referenced by path. https links are copied into the owner's storage, once.
+ */
+async function imagesFor(owner: string, localPaths: string[], urls: string[], current: string[]) {
+  if (localPaths.length) return localPaths.map(publicImagePath).filter((p): p is string => !!p);
+  if (current.length) return current;
   const keys: string[] = [];
   for (const url of urls) {
     try {
@@ -109,7 +117,7 @@ export async function syncRecipeFile(owner: string): Promise<SyncResult> {
   );
 
   const seen = new Set<string>();
-  const work: { id: string; payload: IngestPayload; contentHash: string; prior?: ImportRow }[] = [];
+  const work: { id: string; payload: IngestPayload; localImages: string[]; contentHash: string; prior?: ImportRow }[] = [];
   for (const entry of entries) {
     const id = entryId(entry);
     if (seen.has(id)) continue;
@@ -123,10 +131,11 @@ export async function syncRecipeFile(owner: string): Promise<SyncResult> {
       });
       continue;
     }
-    const contentHash = hash(parsed.data);
+    const localImages = localImagePaths(entry);
+    const contentHash = hash({ recipe: parsed.data, localImages });
     const prior = imports.get(id);
     if (prior?.content_hash === contentHash) continue; // unchanged
-    work.push({ id, payload: parsed.data, contentHash, prior });
+    work.push({ id, payload: parsed.data, localImages, contentHash, prior });
   }
 
   const importWrites: Record<string, unknown>[] = [];
@@ -146,7 +155,7 @@ export async function syncRecipeFile(owner: string): Promise<SyncResult> {
         result.kept_owner_edits++;
         return record(recipe.id);
       }
-      const image_keys = recipe.image_keys.length ? recipe.image_keys : await copyImages(owner, item.payload.image_urls);
+      const image_keys = await imagesFor(owner, item.localImages, item.payload.image_urls, recipe.image_keys);
       const { error } = await db.from("recipes").update({ ...cols, image_keys, updated_at: now }).eq("id", recipe.id);
       if (error) throw new HttpError(502, "database_error", error.message);
       result.updated++;
@@ -157,7 +166,7 @@ export async function syncRecipeFile(owner: string): Promise<SyncResult> {
     const existing = cols.source_url ? bySourceUrl.get(cols.source_url) : undefined;
     if (existing) {
       if (!editedSince(existing, null)) {
-        const image_keys = existing.image_keys.length ? existing.image_keys : await copyImages(owner, item.payload.image_urls);
+        const image_keys = await imagesFor(owner, item.localImages, item.payload.image_urls, existing.image_keys);
         const { error } = await db.from("recipes").update({ ...cols, image_keys, updated_at: now }).eq("id", existing.id);
         if (error) throw new HttpError(502, "database_error", error.message);
       }
@@ -166,7 +175,7 @@ export async function syncRecipeFile(owner: string): Promise<SyncResult> {
     }
 
     // A new recipe.
-    const image_keys = await copyImages(owner, item.payload.image_urls);
+    const image_keys = await imagesFor(owner, item.localImages, item.payload.image_urls, []);
     const { data, error } = await db
       .from("recipes")
       .insert({ ...cols, owner_id: owner, image_keys, created_at: now, updated_at: now })
