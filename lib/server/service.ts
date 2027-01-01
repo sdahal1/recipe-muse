@@ -25,18 +25,17 @@ export class HttpError extends Error {
   }
 }
 
-let cachedOwnerId: string | undefined;
-
 /**
- * The single owner's user id. With OWNER_EMAIL set, the user with that email;
- * otherwise the only user the backend has (sign-up is disabled, so that's the owner).
+ * The account Muse's recipes go to. With OWNER_EMAIL set, the user with that email;
+ * otherwise the first account created.
  */
 export async function ownerId(): Promise<string> {
-  if (cachedOwnerId) return cachedOwnerId;
   const admin = createServerAdmin({ baseUrl: `${backendUrl()}/auth` });
   const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
   const { data, error } = await admin.listUsers(
-    email ? { limit: 50, search: { field: "email", value: email } } : { limit: 2 },
+    email
+      ? { limit: 50, search: { field: "email", value: email } }
+      : { limit: 1, sortBy: "createdAt", sortDirection: "asc" },
   );
   if (error) {
     console.error("listUsers failed:", error);
@@ -48,11 +47,7 @@ export async function ownerId(): Promise<string> {
   if (users.length === 0) {
     throw new HttpError(503, "no_owner", "The recipe box has no owner account yet.");
   }
-  if (users.length > 1) {
-    throw new HttpError(500, "ambiguous_owner", "Several accounts exist; set OWNER_EMAIL on the app.");
-  }
-  cachedOwnerId = String(users[0].id);
-  return cachedOwnerId;
+  return String(users[0].id);
 }
 
 /** Checks `Authorization: Bearer <RECIPE_INGEST_KEY>` in constant time. */

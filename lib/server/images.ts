@@ -8,6 +8,7 @@ import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const PREFIX = "images/";
+const OWNER_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const KEY_PATTERN = /^[0-9a-f-]{36}\.(jpg|png|gif|webp|avif|heic)$/;
 
 const MIME: Record<string, string> = {
@@ -42,8 +43,9 @@ export function sniffImage(bytes: Uint8Array): string | null {
   return null;
 }
 
-/** Stores image bytes and returns the key to keep in recipes.image_keys. */
-export async function storeImage(bytes: Uint8Array): Promise<string> {
+/** Stores image bytes under the owner's folder and returns the key to keep in recipes.image_keys. */
+export async function storeImage(ownerId: string, bytes: Uint8Array): Promise<string> {
+  if (!OWNER_PATTERN.test(ownerId)) throw new Error("unexpected owner id");
   if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("image is larger than 8 MB");
   const ext = sniffImage(bytes);
   if (!ext) throw new Error("not a JPEG, PNG, GIF, WebP, AVIF or HEIC image");
@@ -51,7 +53,7 @@ export async function storeImage(bytes: Uint8Array): Promise<string> {
   await client().send(
     new PutObjectCommand({
       Bucket: process.env.BUCKET_NAME,
-      Key: PREFIX + key,
+      Key: `${PREFIX}${ownerId}/${key}`,
       Body: bytes,
       ContentType: MIME[ext],
     }),
@@ -59,9 +61,12 @@ export async function storeImage(bytes: Uint8Array): Promise<string> {
   return key;
 }
 
-export async function readImage(key: string) {
-  if (!KEY_PATTERN.test(key)) return null;
-  const out = await client().send(new GetObjectCommand({ Bucket: process.env.BUCKET_NAME, Key: PREFIX + key }));
+/** Reads one of the owner's images; another account's key is simply not found. */
+export async function readImage(ownerId: string, key: string) {
+  if (!OWNER_PATTERN.test(ownerId) || !KEY_PATTERN.test(key)) return null;
+  const out = await client().send(
+    new GetObjectCommand({ Bucket: process.env.BUCKET_NAME, Key: `${PREFIX}${ownerId}/${key}` }),
+  );
   return { body: out.Body!, contentType: MIME[key.split(".").pop()!] };
 }
 
@@ -105,7 +110,7 @@ export async function downloadImage(raw: string): Promise<Uint8Array> {
     const res = await fetch(url, {
       redirect: "manual",
       signal: AbortSignal.timeout(15_000),
-      headers: { accept: "image/*" },
+      headers: { accept: "image/*", "user-agent": "Mozilla/5.0 (compatible; RecipeBox/1.0)" },
     });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       url = await assertPublicHttpsUrl(new URL(res.headers.get("location")!, url).toString());

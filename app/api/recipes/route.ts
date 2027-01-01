@@ -97,7 +97,7 @@ export async function POST(request: Request) {
           bytes = new Uint8Array(Buffer.from(b64, "base64"));
           if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("image is larger than 8 MB");
         }
-        imageKeys.push(await storeImage(bytes));
+        imageKeys.push(await storeImage(owner, bytes));
       } catch (e) {
         imageErrors.push({ index, message: e instanceof Error ? e.message : String(e) });
       }

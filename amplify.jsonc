@@ -12,9 +12,9 @@
   "backend": {
     "auth": {
       "appName": "Recipe Box",
-      // Single owner: nobody can sign up from the site. The owner account is created with
-      // `aws amplifygen3 backend user create`, and the owner sets a password from /forgot-password.
-      "emailAndPassword": { "enabled": true, "disableSignUp": true }
+      // Anyone can sign up with an email and password and is signed in at once: no confirmation
+      // email. Each account sees only its own recipes (RLS).
+      "emailAndPassword": { "enabled": true, "requireEmailVerification": false }
     }
   }
 }

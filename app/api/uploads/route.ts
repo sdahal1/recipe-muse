@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "too_large", message: "Images must be under 8 MB." }, { status: 413 });
   }
   try {
-    const key = await storeImage(new Uint8Array(await file.arrayBuffer()));
+    const key = await storeImage(String(user.id), new Uint8Array(await file.arrayBuffer()));
     return Response.json({ key }, { status: 201 });
   } catch (err) {
     return Response.json(

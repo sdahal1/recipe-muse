@@ -7,7 +7,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/images/[key
   if (!user) return new Response("Sign in to see images.", { status: 401 });
   const { key } = await ctx.params;
   try {
-    const image = await readImage(key);
+    const image = await readImage(String(user.id), key);
     if (!image) return new Response("Not found", { status: 404 });
     return new Response(image.body.transformToWebStream(), {
       headers: {

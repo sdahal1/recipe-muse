@@ -50,8 +50,10 @@ export default function LoginPage() {
         <button className="btn w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <p className="mt-6 text-sm text-muted">
-        First time, or forgot it?{" "}
-        <Link href="/forgot-password" className="text-tomato underline">Set your password</Link>
+        New here? <Link href="/signup" className="text-tomato underline">Create an account</Link>
+      </p>
+      <p className="mt-2 text-sm text-muted">
+        <Link href="/forgot-password" className="underline hover:text-tomato">Forgot your password?</Link>
       </p>
     </AuthCard>
   );
