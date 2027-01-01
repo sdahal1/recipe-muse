@@ -1,26 +1,35 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-cream: #faf6ef;
+  --color-paper: #fffdf9;
+  --color-ink: #2b2118;
+  --color-muted: #7a6a5a;
+  --color-line: #eadfce;
+  --color-tomato: #c2410c;
+  --color-tomato-dark: #9a3412;
+  --color-sage: #5f7a61;
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-serif: var(--font-fraunces);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+.input {
+  @apply w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink outline-none placeholder:text-muted/70 focus:border-tomato focus:ring-2 focus:ring-tomato/20;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-tomato px-4 py-2 text-sm font-medium text-white transition hover:bg-tomato-dark disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:border-tomato hover:text-tomato;
+}
+
+.label {
+  @apply mb-1 block text-sm font-medium text-ink;
 }

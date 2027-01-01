@@ -1,0 +1,20 @@
+{
+  "name": "recipe-box",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Recipe Box",
+      // Single owner: nobody can sign up from the site. The owner account is created with
+      // `aws amplifygen3 backend user create`, and the owner sets a password from /forgot-password.
+      "emailAndPassword": { "enabled": true, "disableSignUp": true }
+    }
+  }
+}
