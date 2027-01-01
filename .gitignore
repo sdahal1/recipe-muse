@@ -43,3 +43,6 @@ next-env.d.ts
 
 .secrets/
 /amplify.local.json
+
+# Imported recipe data (personal, not committed)
+/data/
