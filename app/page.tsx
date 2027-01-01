@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Header, RequireOwner } from "@/components/auth";
+import { IngredientInput } from "@/components/ingredient-input";
+import { matchRecipes, type IngredientMatch } from "@/lib/ingredient-match";
 import { backend } from "@/lib/backend";
 import { imageUrl, type Recipe } from "@/lib/types";
 
@@ -44,6 +46,7 @@ function RecipeList() {
   const [search, setSearch] = useState("");
   const [groupBy, setGroupBy] = useState<GroupBy>("meal_type");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [have, setHave] = useState<string[]>([]);
 
   useEffect(() => {
     backend()
@@ -74,6 +77,8 @@ function RecipeList() {
       return haystack.includes(q);
     });
   }, [recipes, search, tagFilter]);
+
+  const matches = useMemo(() => (have.length ? matchRecipes(filtered, have) : []), [filtered, have]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Recipe[]>();
@@ -115,6 +120,10 @@ function RecipeList() {
         </label>
       </div>
 
+      <div className="mt-3">
+        <IngredientInput value={have} onChange={setHave} />
+      </div>
+
       {allTags.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
           {allTags.slice(0, 24).map((t) => (
@@ -144,7 +153,26 @@ function RecipeList() {
         <p className="mt-8 text-muted">Nothing matches that search.</p>
       )}
 
-      {groups.map(([group, items]) => (
+      {have.length > 0 && recipes && recipes.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-1 font-serif text-2xl font-semibold">Best matches</h2>
+          <p className="mb-4 text-sm text-muted">
+            Ranked by how many of your ingredients each recipe uses, then by how little else you&apos;d need.
+            Salt, pepper, oil and water aren&apos;t counted as missing.
+          </p>
+          {matches.length === 0 ? (
+            <p className="text-muted">No recipe uses {have.length === 1 ? "that ingredient" : "any of those ingredients"}.</p>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {matches.map((m) => (
+                <RecipeCard key={m.recipe.id} recipe={m.recipe} match={m} haveCount={have.length} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {have.length === 0 && groups.map(([group, items]) => (
         <section key={group} className="mt-10">
           <h2 className="mb-4 font-serif text-2xl font-semibold">
             {group} <span className="text-base font-normal text-muted">({items.length})</span>
@@ -160,7 +188,7 @@ function RecipeList() {
   );
 }
 
-function RecipeCard({ recipe: r }: { recipe: Recipe }) {
+function RecipeCard({ recipe: r, match, haveCount }: { recipe: Recipe; match?: IngredientMatch; haveCount?: number }) {
   const total = (r.prep_minutes ?? 0) + (r.cook_minutes ?? 0);
   return (
     <Link
@@ -182,7 +210,8 @@ function RecipeCard({ recipe: r }: { recipe: Recipe }) {
         <p className="mt-1 text-xs text-muted">
           {[SOURCE_LABELS[r.source], r.author, total ? `${total} min` : null].filter(Boolean).join(" · ")}
         </p>
-        {r.tags.length > 0 && (
+        {match && <MatchSummary match={match} haveCount={haveCount ?? 0} />}
+        {!match && r.tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1">
             {r.tags.slice(0, 4).map((t) => (
               <span key={t} className="rounded-full bg-cream px-2 py-0.5 text-[11px] text-muted">{t}</span>
@@ -191,5 +220,33 @@ function RecipeCard({ recipe: r }: { recipe: Recipe }) {
         )}
       </div>
     </Link>
+  );
+}
+
+function MatchSummary({ match: m, haveCount }: { match: IngredientMatch; haveCount: number }) {
+  const pct = Math.round(m.coverage * 100);
+  return (
+    <div className="mt-3 space-y-2 text-xs">
+      <div className="flex items-center gap-2">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+          <div className="h-full rounded-full bg-sage" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="shrink-0 text-muted">{pct}% on hand</span>
+      </div>
+      <p>
+        <span className="font-medium text-sage">
+          Uses {m.matched.length} of your {haveCount}:
+        </span>{" "}
+        {m.matched.join(", ")}
+      </p>
+      {m.missing.length === 0 ? (
+        <p className="font-medium text-sage">You have everything else.</p>
+      ) : (
+        <p className="text-muted" title={m.missing.join("\n")}>
+          Still need {m.missing.length}: {m.missing.slice(0, 3).join("; ")}
+          {m.missing.length > 3 ? "…" : ""}
+        </p>
+      )}
+    </div>
   );
 }
