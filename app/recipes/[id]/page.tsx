@@ -98,6 +98,7 @@ function RecipeView({ id }: { id: string }) {
                 ["Servings", r.servings],
                 ["Prep", r.prep_minutes != null ? `${r.prep_minutes} min` : null],
                 ["Cook", r.cook_minutes != null ? `${r.cook_minutes} min` : null],
+                ["Category", r.category],
                 ["Meal", r.meal_type],
                 ["Cuisine", r.cuisine],
               ]
@@ -188,6 +189,18 @@ function RecipeView({ id }: { id: string }) {
                 ))}
               </tbody>
             </table>
+          </section>
+        )}
+
+        {r.caption && (
+          <section className="mt-10 rounded-2xl border border-line bg-paper p-5">
+            <h2 className="mb-2 font-serif text-2xl font-semibold">From the post</h2>
+            <p className="whitespace-pre-line text-sm leading-relaxed">{r.caption}</p>
+            {r.ingredients.length === 0 && (
+              <p className="mt-3 text-xs text-muted">
+                Ingredients and steps haven&apos;t been split out of the caption yet. Edit the recipe to add them.
+              </p>
+            )}
           </section>
         )}
 

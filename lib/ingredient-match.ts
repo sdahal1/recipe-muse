@@ -76,8 +76,8 @@ export interface IngredientMatch {
   matched: string[];
   /** Recipe ingredient lines none of the user's ingredients cover (staples left out). */
   missing: string[];
-  /** Share of the recipe's non-staple ingredients the user has, 0..1. */
-  coverage: number;
+  /** Share of the recipe's non-staple ingredients the user has, 0..1; null when it has no ingredient list. */
+  coverage: number | null;
 }
 
 export function parseIngredientList(input: string): string[] {
@@ -91,7 +91,12 @@ export function matchRecipes(recipes: Recipe[], have: string[]): IngredientMatch
 
   const results: IngredientMatch[] = [];
   for (const recipe of recipes) {
-    const lines = recipe.ingredients.map((text) => ({ text, words: tokens(text) }));
+    // A recipe with no ingredient list yet is matched on its caption, as one block of text.
+    const captionOnly = recipe.ingredients.length === 0;
+    const lines = (captionOnly ? [recipe.caption ?? "", recipe.name] : recipe.ingredients).map((text) => ({
+      text,
+      words: tokens(text),
+    }));
     const matched = new Set<string>();
     const covered = new Set<number>();
     for (const w of wanted) {
@@ -104,6 +109,10 @@ export function matchRecipes(recipes: Recipe[], have: string[]): IngredientMatch
     }
     if (matched.size === 0) continue;
 
+    if (captionOnly) {
+      results.push({ recipe, matched: wanted.map((w) => w.label).filter((l) => matched.has(l)), missing: [], coverage: null });
+      continue;
+    }
     const counted = lines.map((l, i) => ({ ...l, i })).filter((l) => covered.has(l.i) || !isStaple(l.words));
     const missing = counted.filter((l) => !covered.has(l.i)).map((l) => l.text);
     const coverage = counted.length ? (counted.length - missing.length) / counted.length : 0;
@@ -111,7 +120,12 @@ export function matchRecipes(recipes: Recipe[], have: string[]): IngredientMatch
   }
 
   // Most of your ingredients used first; then the recipe you're closest to making; then fewest missing.
+  // Recipes with a real ingredient list come before caption-only matches.
   return results.sort(
-    (a, b) => b.matched.length - a.matched.length || b.coverage - a.coverage || a.missing.length - b.missing.length,
+    (a, b) =>
+      b.matched.length - a.matched.length ||
+      Number(a.coverage === null) - Number(b.coverage === null) ||
+      (b.coverage ?? 0) - (a.coverage ?? 0) ||
+      a.missing.length - b.missing.length,
   );
 }

@@ -80,6 +80,7 @@ export const ingestSchema = z.object({
   prep_minutes: optionalMinutes,
   cook_minutes: optionalMinutes,
   meal_type: optionalText(50).transform((v) => v?.toLowerCase() ?? null),
+  category: optionalText(100),
   cuisine: optionalText(100),
   tags: z
     .array(z.string().trim().max(50))
@@ -88,6 +89,7 @@ export const ingestSchema = z.object({
     .transform((tags) => [...new Set(tags.map((t) => t.toLowerCase()).filter(Boolean))]),
   nutrition,
   notes: optionalText(10_000),
+  caption: optionalText(20_000),
 });
 
 export type IngestPayload = z.infer<typeof ingestSchema>;

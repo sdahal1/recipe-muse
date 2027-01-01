@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { backend } from "@/lib/backend";
 import { imageUrl, MEAL_TYPES, NUTRITION_FIELDS, type Nutrition, type Recipe, type RecipeInput } from "@/lib/types";
 
@@ -34,6 +34,17 @@ export function RecipeForm({ recipe }: { recipe?: Recipe }) {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [categories, setCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    backend()
+      .from("recipes")
+      .select("category")
+      .not("category", "is", null)
+      .then(({ data }) =>
+        setCategories([...new Set((data ?? []).map((r: { category: string }) => r.category))].sort()),
+      );
+  }, []);
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
@@ -70,10 +81,12 @@ export function RecipeForm({ recipe }: { recipe?: Recipe }) {
       prep_minutes: num(f.get("prep_minutes")),
       cook_minutes: num(f.get("cook_minutes")),
       meal_type: text(f.get("meal_type")),
+      category: text(f.get("category")),
       cuisine: text(f.get("cuisine")),
       tags: [...new Set(String(f.get("tags") ?? "").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))],
       nutrition: hasNutrition ? nutrition : null,
       notes: text(f.get("notes")),
+      caption: text(f.get("caption")),
     };
 
     setSaving(true);
@@ -115,6 +128,13 @@ export function RecipeForm({ recipe }: { recipe?: Recipe }) {
         <div>
           <label className="label" htmlFor="cuisine">Cuisine</label>
           <input className="input" id="cuisine" name="cuisine" placeholder="Italian, Thai…" defaultValue={recipe?.cuisine ?? ""} />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="category">Category</label>
+          <input className="input" id="category" name="category" list="category-options" placeholder="Chicken mains, Soups & stews…" defaultValue={recipe?.category ?? ""} />
+          <datalist id="category-options">
+            {categories.map((c) => <option key={c} value={c} />)}
+          </datalist>
         </div>
         <div className="sm:col-span-2">
           <label className="label" htmlFor="tags">Tags</label>
@@ -204,6 +224,10 @@ export function RecipeForm({ recipe }: { recipe?: Recipe }) {
         <div className="sm:col-span-2">
           <label className="label" htmlFor="notes">Notes</label>
           <textarea className="input" id="notes" name="notes" rows={3} defaultValue={recipe?.notes ?? ""} />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="caption">Original caption</label>
+          <textarea className="input text-sm" id="caption" name="caption" rows={3} defaultValue={recipe?.caption ?? ""} />
         </div>
       </section>
 

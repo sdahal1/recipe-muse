@@ -8,9 +8,10 @@ import { matchRecipes, type IngredientMatch } from "@/lib/ingredient-match";
 import { backend } from "@/lib/backend";
 import { imageUrl, type Recipe } from "@/lib/types";
 
-type GroupBy = "meal_type" | "cuisine" | "tag" | "source" | "none";
+type GroupBy = "category" | "meal_type" | "cuisine" | "tag" | "source" | "none";
 
 const GROUP_LABELS: Record<GroupBy, string> = {
+  category: "Category",
   meal_type: "Meal type",
   cuisine: "Cuisine",
   tag: "Tag",
@@ -44,7 +45,7 @@ function RecipeList() {
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [groupBy, setGroupBy] = useState<GroupBy>("meal_type");
+  const [groupBy, setGroupBy] = useState<GroupBy>("category");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [have, setHave] = useState<string[]>([]);
 
@@ -70,7 +71,7 @@ function RecipeList() {
     return (recipes ?? []).filter((r) => {
       if (tagFilter && !r.tags.includes(tagFilter)) return false;
       if (!q) return true;
-      const haystack = [r.name, r.description, r.cuisine, r.meal_type, r.author, ...r.tags, ...r.ingredients]
+      const haystack = [r.name, r.description, r.category, r.caption, r.cuisine, r.meal_type, r.author, ...r.tags, ...r.ingredients]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -89,6 +90,7 @@ function RecipeList() {
         if (r.tags.length === 0) add("Untagged", r);
         for (const t of r.tags) add(titleCase(t), r);
       } else if (groupBy === "source") add(SOURCE_LABELS[r.source] ?? r.source, r);
+      else if (groupBy === "category") add(r.category || "Uncategorized", r);
       else add(r[groupBy] ? titleCase(r[groupBy]!) : "Uncategorized", r);
     }
     return [...map.entries()].sort(([a], [b]) =>
@@ -158,7 +160,8 @@ function RecipeList() {
           <h2 className="mb-1 font-serif text-2xl font-semibold">Best matches</h2>
           <p className="mb-4 text-sm text-muted">
             Ranked by how many of your ingredients each recipe uses, then by how little else you&apos;d need.
-            Salt, pepper, oil and water aren&apos;t counted as missing.
+            Salt, pepper, oil and water aren&apos;t counted as missing. Recipes without an ingredient list are matched on
+            their caption and listed after the rest.
           </p>
           {matches.length === 0 ? (
             <p className="text-muted">No recipe uses {have.length === 1 ? "that ingredient" : "any of those ingredients"}.</p>
@@ -224,22 +227,26 @@ function RecipeCard({ recipe: r, match, haveCount }: { recipe: Recipe; match?: I
 }
 
 function MatchSummary({ match: m, haveCount }: { match: IngredientMatch; haveCount: number }) {
-  const pct = Math.round(m.coverage * 100);
+  const pct = m.coverage === null ? null : Math.round(m.coverage * 100);
   return (
     <div className="mt-3 space-y-2 text-xs">
-      <div className="flex items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-          <div className="h-full rounded-full bg-sage" style={{ width: `${pct}%` }} />
+      {pct !== null && (
+        <div className="flex items-center gap-2">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+            <div className="h-full rounded-full bg-sage" style={{ width: `${pct}%` }} />
+          </div>
+          <span className="shrink-0 text-muted">{pct}% on hand</span>
         </div>
-        <span className="shrink-0 text-muted">{pct}% on hand</span>
-      </div>
+      )}
       <p>
         <span className="font-medium text-sage">
           Uses {m.matched.length} of your {haveCount}:
         </span>{" "}
         {m.matched.join(", ")}
       </p>
-      {m.missing.length === 0 ? (
+      {m.coverage === null ? (
+        <p className="text-muted">Found in the post&apos;s caption; ingredients aren&apos;t listed yet.</p>
+      ) : m.missing.length === 0 ? (
         <p className="font-medium text-sage">You have everything else.</p>
       ) : (
         <p className="text-muted" title={m.missing.join("\n")}>

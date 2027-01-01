@@ -29,10 +29,12 @@ export interface Recipe {
   prep_minutes: number | null;
   cook_minutes: number | null;
   meal_type: string | null;
+  category: string | null;
   cuisine: string | null;
   tags: string[];
   nutrition: Nutrition | null;
   notes: string | null;
+  caption: string | null;
   created_at: string;
   updated_at: string;
 }

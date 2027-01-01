@@ -75,10 +75,18 @@ function spec(origin: string) {
               ...nullableString,
               description: "One of: breakfast, lunch, dinner, appetizer, side, snack, dessert, drink, sauce, other.",
             },
+            category: {
+              ...nullableString,
+              description: "A cook-facing group, e.g. 'Chicken mains', 'Soups & stews', 'Pasta, noodles & grains'. Reuse existing names (GET /api/recipes returns them).",
+            },
             cuisine: { ...nullableString, examples: ["Korean"] },
             tags: { type: "array", maxItems: 30, items: { type: "string" }, examples: [["chicken", "air fryer", "spicy"]] },
             nutrition: { $ref: "#/components/schemas/Nutrition" },
             notes: { ...nullableString, description: "Anything else worth keeping, like tips from the creator." },
+            caption: {
+              ...nullableString,
+              description: "The post's recipe text as-is. Send it when you couldn't split it into ingredients and instructions; don't invent quantities.",
+            },
           },
         },
         Error: {

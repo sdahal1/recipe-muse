@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     let query = serviceDb()
       .from("recipes")
-      .select("id, name, source, source_url, meal_type, cuisine, tags, created_at")
+      .select("id, name, source, source_url, category, meal_type, cuisine, tags, created_at")
       .eq("owner_id", owner)
       .order("created_at", { ascending: false })
       .limit(Math.min(Number(params.get("limit")) || 100, 500));
@@ -117,10 +117,12 @@ export async function POST(request: Request) {
       prep_minutes: input.prep_minutes,
       cook_minutes: input.cook_minutes,
       meal_type: input.meal_type,
+      category: input.category,
       cuisine: input.cuisine,
       tags: input.tags,
       nutrition: input.nutrition,
       notes: input.notes,
+      caption: input.caption,
     };
     const { data, error } = await db.from("recipes").insert(row).select("id").single();
     if (error) {
