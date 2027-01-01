@@ -109,7 +109,7 @@ export function normalizeSourceUrl(raw: string | null): string | null {
     }
     url.search = keep.toString();
     url.hash = "";
-    url.hostname = host === "fb.com" ? "facebook.com" : url.hostname.replace(/^(m|web)\./, "www.");
+    url.hostname = host === "fb.watch" ? host : `www.${host === "fb.com" ? "facebook.com" : host}`;
     url.protocol = "https:";
   }
   return url.toString().replace(/\/$/, "");
