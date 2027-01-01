@@ -62,9 +62,9 @@ function RecipeView({ id }: { id: string }) {
       </Header>
       <main className="mx-auto max-w-5xl px-4 py-8">
         <Link href="/" className="text-sm text-muted hover:text-tomato">← All recipes</Link>
-        <div className="mt-4 grid gap-8 md:grid-cols-[1.1fr_1fr]">
+        <div className={`mt-4 grid gap-8 ${r.image_keys.length ? "md:grid-cols-[1.1fr_1fr]" : ""}`}>
+          {r.image_keys.length > 0 && (
           <div>
-            {r.image_keys.length > 0 ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -83,17 +83,13 @@ function RecipeView({ id }: { id: string }) {
                   </div>
                 )}
               </>
-            ) : (
-              <div className="flex aspect-square items-center justify-center rounded-2xl border border-line bg-line/40 font-serif text-7xl text-muted/40">
-                {r.name.slice(0, 1)}
-              </div>
-            )}
           </div>
+          )}
 
           <div>
             <h1 className="font-serif text-4xl font-semibold leading-tight">{r.name}</h1>
             {r.description && <p className="mt-3 text-muted">{r.description}</p>}
-            <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
+            <dl className="mt-5 grid max-w-2xl grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               {[
                 ["Servings", r.servings],
                 ["Prep", r.prep_minutes != null ? `${r.prep_minutes} min` : null],

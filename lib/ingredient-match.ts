@@ -59,7 +59,7 @@ function variants(query: string): string[][] {
 
 /** Words that describe an amount or preparation, ignored when deciding if a line is a staple. */
 const FILLER = new Set(
-  "a an and or of for to taste pinch dash some cup tbsp tsp tablespoon teaspoon frying cooking extra virgin fresh freshly ground kosher sea cold warm hot as needed more".split(" ").map(stem),
+  "a an and or of for to taste pinch dash some cup tbsp tsp tablespoon teaspoon frying cooking extra virgin fresh freshly ground kosher sea cold warm hot as needed more flake flaky cracked coarse coarsely fine finely optional drizzle spray splash season little plenty good quality".split(" ").map(stem),
 );
 const STAPLE_KEYS = new Set([...STAPLES].map((s) => tokens(s).join(" ")));
 
@@ -113,7 +113,11 @@ export function matchRecipes(recipes: Recipe[], have: string[]): IngredientMatch
       results.push({ recipe, matched: wanted.map((w) => w.label).filter((l) => matched.has(l)), missing: [], coverage: null });
       continue;
     }
-    const counted = lines.map((l, i) => ({ ...l, i })).filter((l) => covered.has(l.i) || !isStaple(l.words));
+    // "Salmon:" or "For the sauce:" is a heading, not an ingredient.
+    const isHeading = (text: string) => /:\s*$/.test(text.trim()) || /^for the\b/i.test(text.trim());
+    const counted = lines
+      .map((l, i) => ({ ...l, i }))
+      .filter((l) => covered.has(l.i) || (!isStaple(l.words) && !isHeading(l.text)));
     const missing = counted.filter((l) => !covered.has(l.i)).map((l) => l.text);
     const coverage = counted.length ? (counted.length - missing.length) / counted.length : 0;
     results.push({ recipe, matched: wanted.map((w) => w.label).filter((l) => matched.has(l)), missing, coverage });

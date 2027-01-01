@@ -26,6 +26,15 @@ const SOURCE_LABELS: Record<string, string> = {
   other: "Other",
 };
 
+const STRIPES = ["#c2410c", "#5f7a61", "#b45309", "#7c5c8a", "#2f6f8f", "#a16207", "#9f1239", "#3f6212"];
+
+/** A steady color per category, so a group's cards share a stripe. */
+function stripeColor(key: string) {
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return STRIPES[h % STRIPES.length];
+}
+
 function titleCase(s: string) {
   return s.replace(/\b\w/g, (c) => c.toUpperCase());
 }
@@ -198,21 +207,23 @@ function RecipeCard({ recipe: r, match, haveCount }: { recipe: Recipe; match?: I
       href={`/recipes/${r.id}`}
       className="group overflow-hidden rounded-2xl border border-line bg-paper shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
     >
-      <div className="aspect-[4/3] bg-line/50">
-        {r.image_keys[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
+      {r.image_keys[0] ? (
+        <div className="aspect-[4/3] bg-line/50">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={imageUrl(r.image_keys[0])} alt="" className="h-full w-full object-cover" loading="lazy" />
-        ) : (
-          <div className="flex h-full items-center justify-center font-serif text-4xl text-muted/40">
-            {r.name.slice(0, 1)}
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="h-1.5" style={{ background: stripeColor(r.category ?? r.meal_type ?? "") }} />
+      )}
       <div className="p-4">
         <h3 className="font-serif text-lg font-semibold leading-snug group-hover:text-tomato">{r.name}</h3>
         <p className="mt-1 text-xs text-muted">
           {[SOURCE_LABELS[r.source], r.author, total ? `${total} min` : null].filter(Boolean).join(" · ")}
         </p>
+        {!match && r.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{r.description}</p>}
+        {!match && r.ingredients.length === 0 && (
+          <p className="mt-2 text-[11px] uppercase tracking-wide text-muted/70">Caption only</p>
+        )}
         {match && <MatchSummary match={match} haveCount={haveCount ?? 0} />}
         {!match && r.tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1">
