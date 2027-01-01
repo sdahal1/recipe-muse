@@ -105,7 +105,7 @@ function RecipeView({ id }: { id: string }) {
                 .map(([k, v]) => (
                   <div key={k} className="rounded-xl border border-line bg-paper p-3">
                     <dt className="text-xs text-muted">{k}</dt>
-                    <dd className="font-medium capitalize">{v}</dd>
+                    <dd className={`font-medium ${k === "Meal" || k === "Cuisine" ? "capitalize" : ""}`}>{v}</dd>
                   </div>
                 ))}
             </dl>

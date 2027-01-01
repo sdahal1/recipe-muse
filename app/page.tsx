@@ -106,7 +106,7 @@ function RecipeList() {
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search recipes"
         />
-        <label className="flex items-center gap-2 text-sm text-muted sm:ml-auto">
+        <label className="flex items-center gap-2 whitespace-nowrap text-sm text-muted sm:ml-auto">
           Group by
           <select
             className="input w-auto py-1.5"
