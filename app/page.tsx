@@ -54,7 +54,7 @@ function RecipeList() {
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [groupBy, setGroupBy] = useState<GroupBy>("category");
+  const [groupBy, setGroupBy] = useState<GroupBy>("none");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [have, setHave] = useState<string[]>([]);
 
@@ -201,7 +201,7 @@ function RecipeList() {
           {matches.length === 0 ? (
             <p className="text-muted">No recipe uses {have.length === 1 ? "that ingredient" : "any of those ingredients"}.</p>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
               {matches.map((m) => (
                 <RecipeCard key={m.recipe.id} recipe={m.recipe} match={m} haveCount={have.length} />
               ))}
@@ -211,11 +211,13 @@ function RecipeList() {
       )}
 
       {have.length === 0 && groups.map(([group, items]) => (
-        <section key={group} className="mt-10">
-          <h2 className="mb-4 font-serif text-2xl font-semibold">
-            {group} <span className="text-base font-normal text-muted">({items.length})</span>
-          </h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <section key={group} className={groupBy === "none" ? "mt-8" : "mt-10"}>
+          {groupBy !== "none" && (
+            <h2 className="mb-4 font-serif text-2xl font-semibold">
+              {group} <span className="text-base font-normal text-muted">({items.length})</span>
+            </h2>
+          )}
+          <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
             {items.map((r) => (
               <RecipeCard key={`${group}-${r.id}`} recipe={r} />
             ))}
@@ -242,6 +244,9 @@ function RecipeCard({ recipe: r, match, haveCount }: { recipe: Recipe; match?: I
         <div className="h-1.5" style={{ background: stripeColor(r.category ?? r.meal_type ?? "") }} />
       )}
       <div className="p-4">
+        {r.category && (
+          <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted">{r.category}</p>
+        )}
         <h3 className="font-serif text-lg font-semibold leading-snug group-hover:text-tomato">{r.name}</h3>
         <p className="mt-1 text-xs text-muted">
           {[SOURCE_LABELS[r.source], r.author, total ? `${total} min` : null].filter(Boolean).join(" · ")}
