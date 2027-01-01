@@ -11,6 +11,8 @@ import { HttpError, serviceDb } from "./service";
 // - A changed entry updates its recipe, unless the owner edited that recipe in the app
 //   since it was loaded: the owner's edits win.
 // - An entry whose recipe the owner deleted stays deleted.
+// - A recipe loaded from an earlier version of the file, whose entry is gone now, is removed:
+//   the box shows what the file holds. Recipes added in the app or by Muse's API stay.
 // Every run is safe to repeat. Work left when the time budget runs out is done next run.
 
 const TIME_BUDGET_MS = 20_000;
@@ -37,6 +39,7 @@ export interface SyncResult {
   updated: number;
   adopted: number;
   kept_owner_edits: number;
+  removed: number;
   invalid: { id: string; title: string; problems: string[] }[];
   remaining: number;
 }
@@ -101,6 +104,7 @@ export async function syncRecipeFile(owner: string): Promise<SyncResult> {
     updated: 0,
     adopted: 0,
     kept_owner_edits: 0,
+    removed: 0,
     invalid: [],
     remaining: 0,
   };
@@ -196,6 +200,24 @@ export async function syncRecipeFile(owner: string): Promise<SyncResult> {
     }),
   );
   result.remaining = queue.length;
+
+  // Entries no longer in the file: remove their recipes and forget them.
+  const gone = (importData as ImportRow[]).filter((r) => !seen.has(r.import_id));
+  for (let i = 0; i < gone.length; i += 100) {
+    const batch = gone.slice(i, i + 100);
+    const recipeIds = batch.map((r) => r.recipe_id).filter((id): id is number => id !== null);
+    if (recipeIds.length) {
+      const { data, error } = await db.from("recipes").delete().eq("owner_id", owner).in("id", recipeIds).select("id");
+      if (error) throw new HttpError(502, "database_error", error.message);
+      result.removed += (data ?? []).length;
+    }
+    const { error } = await db
+      .from("recipe_imports")
+      .delete()
+      .eq("owner_id", owner)
+      .in("import_id", batch.map((r) => r.import_id));
+    if (error) throw new HttpError(502, "database_error", error.message);
+  }
 
   for (let i = 0; i < importWrites.length; i += 100) {
     const { error } = await db

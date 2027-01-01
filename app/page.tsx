@@ -81,9 +81,10 @@ function RecipeList() {
         const parts = [
           r.added && `${r.added} new`,
           r.updated && `${r.updated} updated`,
+          r.removed && `${r.removed} removed`,
         ].filter(Boolean);
         if (parts.length) {
-          setSyncNote(`Loaded from your saved posts: ${parts.join(", ")}.`);
+          setSyncNote(`Updated from recipes.json: ${parts.join(", ")}.`);
           load();
         }
       })
